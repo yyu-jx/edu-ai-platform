@@ -1,0 +1,252 @@
+// ============================================
+// EduTwin 设计系统 — SCSS Mixins（可复用样式片段）
+// ============================================
+//
+// 本文件定义了项目中通用的 SCSS Mixin 集合。
+// 每个 Mixin 封装一组相关的 CSS 声明，可在任意组件的 <style> 中
+// 通过 @include 调用，避免重复编写相同的样式代码。
+//
+// 覆盖范围：
+//   - 毛玻璃表面效果（Glassmorphism）
+//   - 输入框焦点辉光
+//   - 渐变文字
+//   - 动画边框
+//   - 骨架屏/闪烁加载
+//   - 按钮渐变发光
+//   - 交互状态增强（Hover 抬起、Active 按下）
+//
+// 设计原则：
+//   1. 每个 Mixin 职责单一，只处理一个视觉效果。
+//   2. 关键参数通过 Mixin 参数暴露，支持按场景定制。
+//   3. 默认参数值与 _variables.scss 中的设计令牌对齐。
+//   4. 所有动画使用 transform + opacity，保证 60fps 性能。
+//   5. 过渡曲线统一使用 cubic-bezier(0.4, 0, 0.2, 1)。
+//
+// 使用示例：
+//   .my-card {
+//     @include glass-surface;
+//     @include glass-elevate;
+//   }
+//   .my-input {
+//     @include input-glow($color-primary);
+//   }
+//
+// ============================================
+
+// ============================================
+// 1. glass-surface — 毛玻璃表面基础效果
+// ============================================
+//
+// 实现 iOS/macOS 风格的毛玻璃（Frosted Glass）外观。
+// 核心技术：
+//   - rgba 半透明白色背景：让底层颜色透过
+//   - backdrop-filter: blur()：对背景进行高斯模糊
+//   - saturate()：提高饱和度，补偿模糊导致的颜色损失
+//   - 白色半透明边框：强化玻璃边缘感
+//
+// 参数：
+//   $opacity — 白色背景的不透明度（0~1），默认 0.45
+//   $blur    — 背景模糊半径（px），默认 20px
+//   $radius  — 边框圆角（px），默认 20px
+//
+// 浏览器兼容性：
+//   - webkit-backdrop-filter 用于 Safari 兼容
+//   - Firefox 不完全支持 backdrop-filter，降级为纯半透明背景
+@mixin glass-surface($opacity: 0.45, $blur: 20px, $radius: 20px) {
+  background: rgba(255, 255, 255, $opacity);
+  backdrop-filter: blur($blur) saturate(1.8);
+  -webkit-backdrop-filter: blur($blur) saturate(1.8);  // Safari 前缀
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: $radius;
+}
+
+// ============================================
+// 2. glass-elevate — 毛玻璃卡片悬浮抬起
+// ============================================
+//
+// 为毛玻璃元素增加 Hover 时的“抬起”交互效果。
+// 组合了三个视觉变化：
+//   1. 垂直上移 4px（translateY），模拟卡片脱离表面
+//   2. 阴影加深扩大，模拟海拔升高
+//   3. 内阴影（inset）亮边，模拟玻璃边缘的高光反射
+//
+// 缓动函数 cubic-bezier(0.34, 1.56, 0.64, 1)：
+//   第二个参数 1.56 > 1，产生微小的“过冲-回弹”效果，
+//   使抬起动作更生动 — 类似弹簧的弹性感。
+@mixin glass-elevate {
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
+              box-shadow 0.4s ease;
+  &:hover {
+    transform: translateY(-4px);                        // 向上抬起 4px
+    box-shadow:
+      0 16px 48px rgba(91, 155, 213, 0.12),            // 外层大扩散阴影（蓝色调）
+      0 6px 16px rgba(0, 0, 0, 0.06),                  // 中层阴影增加深度
+      inset 0 1px 0 rgba(255, 255, 255, 0.6);          // 内层顶部高光（玻璃边缘反射）
+  }
+}
+
+// ============================================
+// 3. input-glow — 输入框聚焦辉光效果
+// ============================================
+//
+// 为表单输入框添加聚焦时的柔和发光边框。
+// 使用三层阴影叠加（box-shadow）模拟光晕：
+//   1. 0 0 0 3px — 紧贴边框的微弱光环（光晕内圈）
+//   2. 0 0 20px — 稍远距离的扩散辉光（光晕外圈）
+//   3. inset 0 0 0 1px — 内侧边缘微光（增强玻璃质感立体感）
+//
+// 参数：
+//   $color — 辉光颜色，默认使用主色 #5B9BD5
+//
+// 注意：使用 outline: none 移除浏览器默认的聚焦轮廓，
+// 确保自定义辉光在不同浏览器中表现一致。
+@mixin input-glow($color: #5B9BD5) {
+  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  &:focus {
+    outline: none;                                      // 移除默认浏览器轮廓
+    border-color: rgba($color, 0.5);                    // 边框变为半透明主题色
+    box-shadow:
+      0 0 0 3px rgba($color, 0.08),                     // 内圈光晕
+      0 0 20px rgba($color, 0.12),                      // 外圈扩散辉光
+      inset 0 0 0 1px rgba($color, 0.1);                // 内侧边缘微光
+  }
+}
+
+// ============================================
+// 4. gradient-text — 渐变文字效果
+// ============================================
+//
+// 为文字应用从左到右（135deg）的渐变色。
+// 使用 background-clip: text 技术将渐变背景裁剪为文字形状。
+//
+// 参数：
+//   $from — 渐变起始色，默认主蓝 #5B9BD5
+//   $to   — 渐变结束色，默认紫色 #A78BFA
+//
+// 适用场景：标题、品牌名、关键数据、特殊强调文本
+//
+// 兼容性说明：
+//   - -webkit-background-clip: text 是事实标准，所有现代浏览器均支持
+//   - background-clip: text 为标准属性（无前缀），用于未来兼容
+@mixin gradient-text($from: #5B9BD5, $to: #A78BFA) {
+  background: linear-gradient(135deg, $from, $to);
+  -webkit-background-clip: text;                        // WebKit 前缀 — 实际生效的属性
+  -webkit-text-fill-color: transparent;                 // 使文字本身透明，露出背景渐变
+  background-clip: text;                                // 标准属性（渐进增强）
+}
+
+// ============================================
+// 5. animated-border — 动画渐变边框
+// ============================================
+//
+// 使用 ::before 伪元素生成一个围绕元素的流动渐变色边框。
+// 边框颜色在三个颜色之间循环过渡（通过 background-position 动画）。
+//
+// 参数：
+//   $color1 / $color2 / $color3 — 三个渐变色，默认蓝-紫-青
+//
+// 实现原理：
+//   1. ::before 伪元素绝对定位在元素周围（inset: -1px）
+//   2. 伪元素填充流动渐变背景（300% 尺寸，持续动画）
+//   3. 元素自身的背景覆盖在上面，仅露出边缘 1px
+//
+// 依赖：需要全局 @keyframes borderFlow（在 global.scss 中定义）
+//
+// 注意：使用此 Mixin 的元素必须设置 position: relative;
+@mixin animated-border($color1: #5B9BD5, $color2: #A78BFA, $color3: #67E8F9) {
+  position: relative;                                   // 为 ::before 提供定位上下文
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -1px;                                        // 向外扩展 1px，形成边框区域
+    border-radius: inherit;                             // 继承父元素圆角
+    // 四色渐变循环（首尾同色确保无缝衔接）
+    background: linear-gradient(135deg, $color1, $color2, $color3, $color1);
+    background-size: 300% 300%;                         // 放大背景，为流动动画留出空间
+    animation: borderFlow 4s ease infinite;             // 4s 循环，边框颜色沿对角线流动
+    z-index: -1;                                        // 置于元素内容之下，仅露出边缘
+  }
+}
+
+// ============================================
+// 6. shimmer — 骨架屏/闪烁加载效果
+// ============================================
+//
+// 使用 ::after 伪元素创建一道从左到右扫过的光泽带，
+// 常用于骨架屏（Skeleton Screen）或加载中占位符。
+//
+// 参数：
+//   $color — 光泽颜色，默认主蓝色
+//
+// 实现原理：
+//   1. ::after 覆盖整个元素
+//   2. 伪元素背景为一段斜向渐变光带（40%-60% 区域有亮度）
+//   3. 通过 translateX 动画使光带反复扫过
+//
+// 依赖：需要全局 @keyframes shimmer（在 global.scss 中定义）
+@mixin shimmer($color: #5B9BD5) {
+  position: relative;
+  overflow: hidden;                                     // 裁剪溢出的光带
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;                                           // 覆盖整个元素
+    // 斜向光泽带：105deg 方向，在 45%-55% 区间集中亮度
+    background: linear-gradient(
+      105deg,
+      transparent 40%,                                  // 左侧：透明
+      rgba($color, 0.08) 45%,                           // 光带边缘：微亮
+      rgba($color, 0.15) 50%,                           // 光带中心：最亮
+      rgba($color, 0.08) 55%,                           // 光带边缘：微亮
+      transparent 60%                                   // 右侧：透明
+    );
+    animation: shimmer 2s ease-in-out infinite;         // 2s 一个扫过周期
+  }
+}
+
+// ============================================
+// 7. btn-gradient-glow — 按钮渐变发光效果
+// ============================================
+//
+// 为重要操作按钮（如 CTA、提交按钮）提供炫目的渐变背景 +
+// 辉光阴影 + Hover/Active 交互状态。
+//
+// 视觉效果层次：
+//   默认态：蓝-青-紫四色流动渐变背景 + 蓝色辉光阴影
+//   Hover： 阴影增强（更大、更亮）+ 轻微上移 2px
+//   Active：阴影减弱 + 回落原位（模拟按压）
+//
+// 依赖：需要全局 @keyframes gradientShift（在 global.scss 中定义）
+//
+// 适用场景：登录按钮、提交按钮、主要 CTA、付费按钮
+// 注意：由于使用了大面积渐变和阴影，建议仅在 1-2 个主按钮上使用，
+// 避免页面过于繁重。
+@mixin btn-gradient-glow {
+  // 四色渐变背景，200% 尺寸为流动动画留空间
+  background: linear-gradient(135deg, #5B9BD5 0%, #7EB8E8 30%, #A78BFA 70%, #67E8F9 100%);
+  background-size: 200% 200%;
+  animation: gradientShift 3s ease infinite;            // 3s 渐变颜色流动周期
+
+  // 双层辉光阴影：内层集中（4px/20px），外层扩散（1px/4px）
+  box-shadow:
+    0 4px 20px rgba(91, 155, 213, 0.3),
+    0 1px 4px rgba(91, 155, 213, 0.2);
+
+  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+
+  // Hover 状态：辉光增强，按钮轻微上浮
+  &:hover {
+    box-shadow:
+      0 8px 32px rgba(91, 155, 213, 0.4),              // 阴影加大 — 辉光更亮
+      0 2px 8px rgba(167, 139, 250, 0.3);              // 添加紫色调阴影 — 渐变呼应
+    transform: translateY(-2px);                        // 上浮 2px
+  }
+
+  // Active（按下）状态：辉光减弱，按钮回落
+  &:active {
+    transform: translateY(0);                           // 回原位 — 按压感
+    box-shadow:
+      0 2px 12px rgba(91, 155, 213, 0.3),              // 阴影缩小 — 更贴近表面
+      0 1px 3px rgba(91, 155, 213, 0.2);
+  }
+}

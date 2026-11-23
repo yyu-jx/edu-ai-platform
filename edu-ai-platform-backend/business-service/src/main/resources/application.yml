@@ -1,0 +1,57 @@
+spring:
+  config:
+    import:
+      - optional:classpath:/application-ai-service.yml
+      - optional:classpath:/application-kdb-service.yml
+  # MySQL 配置
+  datasource:
+    url: jdbc:mysql://localhost:3306/edu_ai
+    username: root
+    password: ${MYSQL_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  # redis和连接池 配置
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      database: 0
+      timeout: 3000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 2
+
+server:
+  servlet:
+    encoding: # 避免流式输出的乱码
+      charset: UTF-8
+      enabled: true
+      force: true
+  port: 8080
+
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+  mapper-locations: classpath:mapper/*.xml
+
+# 自定义配置
+app:
+  storage:
+    # 课件生成模块导出的文件
+    exports: '${APP_STORAGE_EXPORTS:./data/exports}'
+    # 用户上传的文件
+    uploads: '${APP_STORAGE_UPLOADS:./data/uploads}'
+
+analysis:
+  schedule-zone: Asia/Shanghai
+  cron:
+    teacher-course: "0 0/30 7-23 * * *"
+    student-course: "0 0/15 7-23 * * *"
+    mission: "0 0/10 * * * *"
+
+logging:
+  level:
+    com.example.analysis.job: INFO
+    com.example.analysis.service: INFO

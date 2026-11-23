@@ -1,0 +1,360 @@
+// ============================================
+// EduTwin — 全局样式与动画关键帧库
+// ============================================
+//
+// 本文件是应用级样式入口，负责：
+//   1. 将 SCSS 设计令牌（_variables.scss）桥接到 CSS 运行时，
+//      通过 :root 中的 CSS Custom Properties 供组件直接使用。
+//   2. 设置全局 CSS Reset 和 HTML/Body 基础样式。
+//   3. 定义全局 @keyframes 动画库 —— 所有组件共享的关键帧动画
+//      在此统一定义，避免分散重复。
+//   4. 自定义浏览器滚动条样式。
+//
+// 层级关系：
+//   global.scss
+//     ├── @use '_variables.scss' (SCSS 变量)
+//     ├── @use '_mixins.scss'   (可复用样式片段)
+//     ├── :root { CSS Custom Properties }  (SCSS -> CSS 桥接)
+//     ├── Reset & Base Styles              (全局重置与基础)
+//     ├── @keyframes Library               (动画关键帧集合)
+//     └── Scrollbar Styles                 (滚动条美化)
+//
+// 引入方式：
+//   在 main.ts / main.js 中通过 `import '@/assets/styles/global.scss'`
+//   全局引入。Vite 的 SCSS 预处理器会编译并注入所有样式。
+//
+// ============================================
+
+// --- 引入设计令牌与工具集 ---
+// @use 是 SCSS 的现代模块化导入方式（替代 @import）
+// 'as *' 使所有变量/mixin 可直接通过原名称访问，无需命名空间前缀
+@use 'variables' as *;
+@use 'mixins' as *;
+
+// ============================================
+// CSS Custom Properties — SCSS -> CSS 桥接层
+// ============================================
+//
+// 将 SCSS 编译时变量导出为浏览器可访问的 CSS 自定义属性（CSS 变量）。
+// 这样做的优势：
+//   1. JS 代码可通过 getComputedStyle() 或 element.style.getPropertyValue()
+//      在运行时读取设计令牌（例如用于 Canvas 动画颜色、动态主题切换）。
+//   2. Vue 组件的内联 style 绑定可直接使用 var(--xxx) 引用这些值。
+//   3. 浏览器 DevTools 中可以直接查看和调试这些值。
+//   4. 为未来的暗色模式/主题切换预留扩展点 —— 只需覆盖 :root 中的变量即可。
+//
+// 注意：此处仅导出组件可能需要在 JS/内联样式中引用的核心令牌。
+// 并非所有 SCSS 变量都需要导出 —— 仅在 SCSS 编译时使用的变量
+// （如 $z-index 系列、$transition-* 系列）无需导出为 CSS 变量。
+:root {
+  // 品牌色
+  --color-primary: #{$color-primary};             // 主蓝色
+  --color-primary-light: #{$color-primary-light}; // 浅蓝色
+  --color-primary-dark: #{$color-primary-dark};   // 深蓝色
+  --color-primary-glow: #{$color-primary-glow};   // 蓝色辉光（rgba 值）
+  --color-accent-cyan: #{$color-accent-cyan};     // 辅助青
+  --color-accent-purple: #{$color-accent-purple}; // 辅助紫
+
+  // 文本色
+  --text-primary: #{$text-primary};               // 主要文本
+  --text-secondary: #{$text-secondary};           // 次要文本
+  --text-muted: #{$text-muted};                   // 辅助文本
+
+  // 玻璃效果
+  --glass-bg: #{$glass-bg};                       // 毛玻璃背景色
+  --glass-border: #{$glass-border};               // 毛玻璃边框色
+
+  // 圆角
+  --radius-md: #{$radius-md};                     // 中圆角（14px）
+  --radius-lg: #{$radius-lg};                     // 大圆角（20px）
+}
+
+// ============================================
+// 全局 CSS Reset & 基础样式
+// ============================================
+
+// 全局盒模型重置 — 使用 border-box 避免 padding/border 导致的尺寸计算问题
+// 这是现代 CSS Reset 的标准实践
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+// HTML 根元素设置
+html {
+  font-size: 16px;                          // 基准字号：1rem = 16px
+  -webkit-font-smoothing: antialiased;      // macOS/WebKit 字体抗锯齿（浅色背景优化）
+  -moz-osx-font-smoothing: grayscale;       // macOS Firefox 字体渲染优化
+}
+
+// Body 基础样式
+body {
+  font-family: $font-family;                // 使用设计系统的 Inter 字体栈
+  color: $text-primary;                     // 默认文本颜色
+  background: $bg-base;                     // 默认背景色（浅灰蓝）
+  min-height: 100vh;                        // 最小高度覆盖整个视口（整体页面可滚动）
+}
+
+// Vue 应用挂载点 — 随内容撑开
+#app {
+  width: 100%;
+  min-height: 100vh;
+}
+
+// 全局链接样式
+a {
+  color: $color-primary;                    // 使用主蓝色作为链接色
+  text-decoration: none;                    // 去除默认下划线，由具体组件控制
+}
+
+// ============================================
+// 全局 @keyframes 动画关键帧库
+// ============================================
+//
+// 以下所有关键帧动画在全局作用域中定义。
+// 这意味着任何组件的任何样式块都可以直接引用这些动画名称，
+// 无需在每个 .vue 文件的 <style scoped> 中重复定义。
+//
+// 性能原则：
+//   所有动画都仅使用 transform 和 opacity 属性。
+//   这两个属性在浏览器渲染管线中属于 Composite 阶段，
+//   不会触发 Layout（重排）或 Paint（重绘），
+//   因此可以在 GPU 上高效运行，保持 60fps。
+//
+// 命名规范：驼峰命名（camelCase），语义化描述动画的视觉效果。
+//
+// ============================================
+
+// --- gradientFlow：渐变背景流动 ---
+// 通过移动 background-position 实现颜色区域的对角线循环过渡。
+// 使用场景：GradientBackground.vue 的主背景层。
+// 运动模式：0% 左中 -> 50% 右中 -> 100% 左中，像一个摆锤来回移动。
+@keyframes gradientFlow {
+  0%   { background-position: 0% 50%;   }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%;   }
+}
+
+// --- borderFlow：边框渐变动画 ---
+// 与 gradientFlow 类似的位移逻辑，但专门用于元素边框的 ::before 伪元素。
+// 使用场景：animated-border mixin。
+// 三色循环（通过 300% background-size）制造流动边框效果。
+@keyframes borderFlow {
+  0%   { background-position: 0% 50%;   }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%;   }
+}
+
+// --- gradientShift：按钮渐变偏移 ---
+// 与 gradientFlow 逻辑相同，但用于按钮的渐变背景动画。
+// 使用场景：btn-gradient-glow mixin。
+// 渐变背景在 200% 大小下沿对角线方向缓慢移动。
+@keyframes gradientShift {
+  0%   { background-position: 0% 50%;   }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%;   }
+}
+
+// --- shimmer：闪烁加载扫光 ---
+// 一道从左到右的亮光带反复扫过元素表面。
+// 使用 translateX(-100% -> 100%) 移动整个伪元素，
+// 配合 shimmer mixin 中的渐变光带背景。
+// 使用场景：骨架屏、加载占位符。
+@keyframes shimmer {
+  0%   { transform: translateX(-100%); }  // 光带在元素左侧之外（不可见）
+  100% { transform: translateX(100%);  }  // 光带移出到元素右侧之外
+}
+
+// --- aiPulse：AI 思考脉动 ---
+// 模拟 AI 处理中的呼吸灯效果：元素缩放与透明度同步脉动。
+// 使用场景：AI 处理指示器、聊天中的“正在输入”提示点。
+// 5% 的缩放幅度（0.95~1.05）既可见又不至于过于跳动。
+@keyframes aiPulse {
+  0%, 100% { opacity: 0.4; transform: scale(0.95); }  // 收缩，变暗
+  50%      { opacity: 1;   transform: scale(1.05); }  // 放大，最亮
+}
+
+// --- softFloat：轻柔上浮 ---
+// 元素以 10px 幅度上下缓缓浮动，模拟水面或空中的悬浮感。
+// 使用场景：装饰性图标、背景元素、Hero 区域的浮动装饰。
+@keyframes softFloat {
+  0%, 100% { transform: translateY(0);     }  // 原位
+  50%      { transform: translateY(-10px); }  // 上浮 10px
+}
+
+// --- gentleRotate：轻柔旋转 ---
+// 元素绕中心缓慢匀速旋转一整圈（0deg -> 360deg）。
+// 使用场景：加载图标、装饰性齿轮/圆环、背景中的旋转几何元素。
+@keyframes gentleRotate {
+  0%   { transform: rotate(0deg);   }
+  100% { transform: rotate(360deg); }
+}
+
+// --- lightSweep：光线扫过 ---
+// 一道光线从页面左侧扫至右侧，使用 left + opacity 实现。
+// 使用场景：LightSweep.vue（登录页斜向扫光效果）。
+// 时间分配：0%-10% 淡入，10%-90% 保持可见，90%-100% 淡出。
+// 注意：此关键帧与 LightSweep.vue 组件内定义的 sweepMove 逻辑类似
+// 但参数不同（此处使用 left，组件内使用 translateX）。
+// 此版本作为全局备用，适用于需要简单水平扫光的场景。
+@keyframes lightSweep {
+  0%   { left: -100%; opacity: 0;   }  // 左侧之外，不可见
+  10%  { opacity: 0.6;              }  // 开始淡入
+  90%  { opacity: 0.6;              }  // 保持可见
+  100% { left: 200%;  opacity: 0;   }  // 右侧之外，完全淡出
+}
+
+// --- particleDrift：粒子向上漂移 ---
+// 粒子从视口底部向上漂移并逐渐缩小、淡出。
+// 使用场景：ParticlesBackground.vue 的粒子动画。
+// 时间分配：0%-10% 迅速显现，10%-90% 缓慢上升并渐变，90%-100% 最终消散。
+// 注意：此版本与 ParticlesBackground.vue 组件内定义的略有不同 ——
+// 此处作为全局后备，组件内部优先使用 scoped 版本以确保样式隔离。
+@keyframes particleDrift {
+  0% {
+    transform: translateY(0) translateX(0) scale(1);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.8;                                     // 快速显现至 80% 不透明度
+  }
+  90% {
+    opacity: 0.3;                                     // 缓慢减弱
+  }
+  100% {
+    transform: translateY(-100vh) translateX(40px) scale(0.5);  // 移出视口，缩小
+    opacity: 0;                                       // 完全透明
+  }
+}
+
+// --- pulseGlow：脉冲辉光 ---
+// 元素的 box-shadow 亮度周期性脉动，像信号灯或能量指示器。
+// 使用场景：在线状态指示器、通知徽标、AI 处理中的按钮。
+// 两层阴影：内层（5px/10px）和外层（20px/35px）同步脉动。
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 5px rgba(91, 155, 213, 0.2),    // 暗态：微弱光晕
+                0 0 20px rgba(91, 155, 213, 0.1);
+  }
+  50% {
+    box-shadow: 0 0 10px rgba(91, 155, 213, 0.35),  // 亮态：增强光晕
+                0 0 35px rgba(91, 155, 213, 0.18);
+  }
+}
+
+// --- fadeInUp：淡入上浮入场 ---
+// 元素从下方 30px 处淡入并滑至原位。
+// 使用场景：页面加载时的卡片/列表交错入场动画（配合 animation-delay stagger）。
+// 通常与 animation-fill-mode: both 配合使用，使动画结束后停留在最终状态。
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);  // 起始位置：下方 30px
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);     // 终点：原位
+  }
+}
+
+// --- fadeIn：纯淡入 ---
+// 最简单的透明度过渡，从完全透明到完全显示。
+// 使用场景：模态框遮罩、页面切换、任何只需透明度变化的入场效果。
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+// --- scaleIn：缩放淡入 ---
+// 元素从 90% 缩放并淡入至原始大小。
+// 使用场景：弹窗、下拉菜单、Tooltip 的入场动画。
+// 90% 起始缩放比 0% 更微妙，适合频繁出现的 UI 元素。
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.9);  // 起始：90% 大小
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);    // 终点：原始大小
+  }
+}
+
+// --- slideInRight：从右侧滑入 ---
+// 元素从右侧 40px 处水平滑入至原位。
+// 使用场景：侧边栏、抽屉面板、通知弹窗的入场动画。
+// 40px 的滑入距离适中，既能感知到运动方向，又不会过于拖沓。
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(40px);  // 起始：右侧 40px
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);     // 终点：原位
+  }
+}
+
+// --- ripple：波纹扩散 ---
+// 从中心点向外扩散的波纹效果（scale 0 -> 4 + opacity 淡出）。
+// 使用场景：按钮点击波纹、水波纹反馈。
+// 典型用法：在 click 位置动态创建一个 <span>，应用此动画后自动移除。
+@keyframes ripple {
+  0% {
+    transform: scale(0);          // 起始：不可见的点
+    opacity: 0.6;                 // 半透明起始
+  }
+  100% {
+    transform: scale(4);          // 终点：扩大至 4 倍
+    opacity: 0;                   // 完全淡出
+  }
+}
+
+// --- numberGlow：数字辉光闪烁 ---
+// 数字的 text-shadow 周期性亮起和熄灭，模拟计数/更新的视觉反馈。
+// 使用场景：统计面板的数字翻动、倒计时、实时更新的数据展示。
+// 0px blur 时可无缝融入背景，16px blur 时形成明显光晕。
+@keyframes numberGlow {
+  0%, 100% { text-shadow: 0 0 8px rgba(91, 155, 213, 0);   }  // 无辉光
+  50%      { text-shadow: 0 0 16px rgba(91, 155, 213, 0.3); }  // 蓝色辉光亮起
+}
+
+// ============================================
+// 自定义滚动条样式（WebKit 浏览器）
+// ============================================
+//
+// 美化默认的浏览器滚动条，使其与 EduTwin 的设计语言一致：
+//   - 极窄的滚动条宽度（6px），不抢占内容空间
+//   - 透明轨道，融入背景
+//   - 半透明灰色滑块，与 $text-muted (#94A3B8) 色系一致
+//   - Hover 时滑块加深，提供交互反馈
+//
+// 注意：这些样式仅对 WebKit/Blink 内核的浏览器生效
+// （Chrome, Edge, Safari, Opera）。Firefox 使用 scrollbar-width
+// 和 scrollbar-color 属性（此处未覆盖，使用系统默认）。
+//
+// 由于全局 overflow: hidden（body 上设置），这些滚动条样式
+// 主要用于页面内部的可滚动区域（如侧边栏、聊天列表等）。
+
+// 滚动条整体 — 宽度与高度
+::-webkit-scrollbar {
+  width: 6px;     // 垂直滚动条宽度
+  height: 6px;    // 水平滚动条高度
+}
+
+// 滚动条轨道 — 完全透明，类似于 macOS 的覆盖式滚动条
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+// 滚动条滑块 — 圆角半透明灰
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.3);  // 与 $text-muted 颜色一致，30% 不透明度
+  border-radius: 3px;                     // 完全圆角（3px 半径 + 6px 宽度）
+  &:hover {
+    background: rgba(148, 163, 184, 0.5); // Hover 时加深至 50% 不透明度
+  }
+}

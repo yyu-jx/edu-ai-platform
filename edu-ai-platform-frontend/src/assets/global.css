@@ -1,0 +1,178 @@
+/*
+ * ═══════════════════════════════════════════════════════════════
+ * 全局样式文件
+ * ═══════════════════════════════════════════════════════════════
+ * 职责：
+ *   1. 引入 Inter 字体（Google Fonts）
+ *   2. 引入 Design Tokens（CSS 变量定义）
+ *   3. 全局 Reset（消除浏览器默认样式差异）
+ *   4. 滚动条、选中、链接、按钮等基础元素样式
+ *   5. Vue 过渡动画（page / list / fade）
+ *
+ * 引用方式：main.ts 中 `import '@/assets/global.css'`
+ * ═══════════════════════════════════════════════════════════════
+ */
+
+/* ── Google Fonts：Inter 字族 ──────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+/* ── Design Tokens：CSS 自定义属性 ──────────────────────────── */
+@import './styles/variables.css';
+
+/*
+ * ═══════════════════════════════════════════════════════════════
+ * 全局 Reset
+ * ═══════════════════════════════════════════════════════════════
+ */
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;  /* 宽高包含 padding 和 border */
+}
+
+/*
+ * ═══════════════════════════════════════════════════════════════
+ * 根元素基础样式
+ * ═══════════════════════════════════════════════════════════════
+ */
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;        /* macOS/WebKit 字体平滑 */
+  -moz-osx-font-smoothing: grayscale;          /* Firefox macOS 字体平滑 */
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  font-family: var(--font-family);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-caption);
+  line-height: var(--line-height-normal);
+  color: var(--color-text);
+  background-color: var(--color-bg);
+  /* 整体页面可滚动：内容超出视口时显示滚动条 */
+}
+
+#app {
+  width: 100%;
+  min-height: 100vh;
+}
+
+/*
+ * ═══════════════════════════════════════════════════════════════
+ * 滚动条样式（全局统一细滚动条）
+ * ═══════════════════════════════════════════════════════════════
+ */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: var(--radius-full);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-tertiary);
+}
+
+/*
+ * ═══════════════════════════════════════════════════════════════
+ * 选中文本样式
+ * ═══════════════════════════════════════════════════════════════
+ */
+::selection {
+  background: rgba(79, 123, 255, 0.2);
+  color: var(--color-primary);
+}
+
+/*
+ * ═══════════════════════════════════════════════════════════════
+ * 基础元素 Reset
+ * ═══════════════════════════════════════════════════════════════
+ */
+/* 链接 */
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* 图片 */
+img {
+  max-width: 100%;
+  display: block;
+}
+
+/* 按钮 — 清除默认样式 */
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  outline: none;
+}
+
+/* 输入框 — 继承字体 */
+input, textarea {
+  font-family: inherit;
+  outline: none;
+}
+
+/*
+ * ═══════════════════════════════════════════════════════════════
+ * 排版辅助
+ * ═══════════════════════════════════════════════════════════════
+ */
+h1, h2, h3, h4, h5, h6 {
+  font-weight: var(--font-weight-title);
+  line-height: var(--line-height-tight);
+}
+
+/*
+ * ═══════════════════════════════════════════════════════════════
+ * Vue 路由过渡动画
+ * ═══════════════════════════════════════════════════════════════
+ */
+
+/* ── 页面切换 ────────────────────────────────────────────────
+   新页面从下方淡入，旧页面上移淡出 */
+.page-enter-active,
+.page-leave-active {
+  transition: opacity var(--transition-page), transform var(--transition-page);
+}
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(16px);
+}
+.page-leave-to {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+/* ── 列表项动效 ──────────────────────────────────────────────
+   列表项从下方滑入，上方滑出 */
+.list-enter-active,
+.list-leave-active {
+  transition: all var(--transition-base);
+}
+.list-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+.list-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+/* ── 淡入淡出 ──────────────────────────────────────────────── */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity var(--transition-base);
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
