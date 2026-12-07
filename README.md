@@ -1,6 +1,6 @@
 # Edu AI Platform
 
- #### 面向教师与学生的 AI 教育平台，基于 Spring AI Alibaba Agent 框架构建对话式「AI 导师 / AI 教辅」，并实现知识图谱RAG与多Agent课件生成工作流。
+ #### 面向教师与学生的 AI 教育平台，基于 Spring AI Agent 框架构建对话式「AI 导师 / AI 教辅」，并实现知识图谱RAG与多Agent课件生成工作流。
 
 - `edu-ai-platform-backend/`：Java 17、Spring Boot 和 Maven 后端。
 - `edu-ai-platform-frontend/`：Vue 3 和 Vite 前端。安装及运行命令见[前端 README](edu-ai-platform-frontend/README.md)。
